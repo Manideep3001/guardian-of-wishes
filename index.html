@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Guardian of Wishes</title><style>
+*{box-sizing:border-box}body{margin:0;background:#10102a;color:white;font:16px system-ui;text-align:center}h1{font-size:24px;margin:12px}canvas{width:min(100%,900px);height:auto;display:block;margin:auto;background:#151b3c;border:1px solid #7773;border-radius:12px}button{background:#403568;color:white;border:1px solid #a99bdc;border-radius:9px;padding:12px 17px;font:inherit;cursor:pointer;touch-action:manipulation}button:active{background:#8b65cc}#controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px}#status{padding:8px;max-width:900px;margin:auto}small{color:#ccc}</style></head><body><h1>Guardian of Wishes</h1><div id="status">The festival's wishes have been stolen. Restore all four realms.</div><canvas id="game" width="900" height="480"></canvas><div id="controls"><button id="left">◀ Left</button><button id="right">Right ▶</button><button id="act">Use power</button><button id="jump">Jump</button><button id="reset">Restart level</button></div><small>Keyboard: ← → move · ↑ jump · Space interact · R restart</small><script>
+const c=document.getElementById('game'),g=c.getContext('2d'),status=document.getElementById('status');
+const names=['The Forgotten Forest','Islands in the Sky','Temple of Memories','The Wish Keeper'];
+let level=0,x=70,y=390,vy=0,ground=true,stage=0,done=false,finished=false,seen=false,tick=0,keys={};
+const puzzles=[
+ {hint:'Find the three glowing symbols from left to right. Press Use power near each symbol.',items:[220,430,660],goal:820},
+ {hint:'Activate the wind stone at 180. Then jump across the moving islands to reach the far gate.',items:[180],goal:820},
+ {hint:'Remember the sequence: gold, violet, blue. Visit the three memory stones in that order.',items:[300,500,700],goal:820},
+ {hint:'Use light at the three wish seals in order. Their positions change as the Keeper stirs.',items:[240,480,720],goal:820}
+];
+function reset(){x=70;y=390;vy=0;stage=0;done=false;seen=false}
+function message(t){status.textContent=t}
+function near(a){return Math.abs(x-a)<42}
+function act(){
+ if(finished){level=0;finished=false;reset();message(puzzles[0].hint);return}
+ let p=puzzles[level],a=p.items[stage];
+ if(stage<p.items.length && near(a)){
+ if(level===2&&!seen){seen=true;message('Memory vision: GOLD → VIOLET → BLUE. Now restore the stones.');return}
+ stage++;message(stage===p.items.length?'All seals restored! Reach the golden gate on the right.':`Wish ${stage}/${p.items.length} restored. Find the next seal.`);
+ }else if(near(p.goal)&&stage===p.items.length){level++;reset();if(level===4){finished=true;level=3;message('Victory! The festival shines again. Press Use power to play from the beginning.')}else message(names[level]+': '+puzzles[level].hint)}
+ else message(stage===p.items.length?'Go to the golden gate.':'Move closer to the next glowing seal.');
+}
+function platforms(){if(level!==1)return [[0,420,900]];return [[0,420,260],[330+Math.sin(tick/60)*28,370,110],[520+Math.sin(tick/50)*45,325,110],[700,420,200]]}
+function update(){
+ tick++;if(finished)return;
+ x+= (keys.ArrowRight?3.5:0)-(keys.ArrowLeft?3.5:0);x=Math.max(20,Math.min(860,x));
+ vy+=.55;y+=vy;ground=false;
+ for(const [a,b,w] of platforms()){if(vy>=0&&x>=a&&x<=a+w&&y>=b&&y-vy<=b){y=b;vy=0;ground=true}}
+ if(y>520){x=70;y=390;vy=0;message('The wind returned you to the entrance.')}
+}
+function jump(){if(ground){vy=-11;ground=false}}
+function tree(a,b){g.fillStyle='#141831';g.fillRect(a-5,b-85,10,85);g.beginPath();g.moveTo(a,b-160);g.lineTo(a-42,b-35);g.lineTo(a+42,b-35);g.fill()}
+function lantern(a,b,color){g.save();g.shadowBlur=24;g.shadowColor=color;g.fillStyle=color;g.beginPath();g.ellipse(a,b,11,16,0,0,7);g.fill();g.fillRect(a-6,b+14,12,3);g.restore()}
+function draw(){
+ const bg=g.createLinearGradient(0,0,0,480);bg.addColorStop(0,['#172443','#253653','#281c46','#341c45'][level]);bg.addColorStop(1,'#101328');g.fillStyle=bg;g.fillRect(0,0,900,480);
+ for(let i=0;i<100;i++){let a=(i*137.5)%900,b=(i*71.3)%260;g.fillStyle='rgba(255,255,230,'+(0.2+((i*7)%8)/10)+')';g.fillRect(a,b,2,2)}
+ g.fillStyle='#fce9ae';g.beginPath();g.arc(760,80,35,0,7);g.fill();
+ g.fillStyle='#212548';g.beginPath();g.moveTo(0,390);for(let i=0;i<=900;i+=100)g.lineTo(i,290+Math.sin(i/70+level)*40);g.lineTo(900,420);g.fill();
+ if(level===0){for(let a=20;a<900;a+=100)tree(a,420)}
+ if(level>=2){g.strokeStyle='#6e5b96';g.lineWidth=12;for(let a=80;a<900;a+=160){g.strokeRect(a,235,65,185);g.fillStyle='#3d315e';g.fillRect(a-12,225,90,15)}}
+ for(const [a,b,w] of platforms()){g.fillStyle='#615777';g.fillRect(a,b,w,60);g.fillStyle='#9a83b3';g.fillRect(a,b,w,7)}
+ let p=puzzles[level];p.items.forEach((a,i)=>{if(level===1&&i===0)a=180;let b=level===1?390:390;let col=i<stage?'#5ef0c0':level===2?['#ffd56b','#c786ff','#73cfff'][i]:'#ffd56b';lantern(a,b,col);g.fillStyle='white';g.font='13px system-ui';g.fillText(i<stage?'✓':String(i+1),a-4,b+35)});
+ lantern(820,380,stage===p.items.length?'#7fffc2':'#777');
+ if(level===3){g.strokeStyle='#d78cff';g.lineWidth=3;g.beginPath();g.arc(820,380,38+Math.sin(tick/15)*8,0,7);g.stroke()}
+ lantern(x,y-34,'#ffb95e');g.fillStyle='#fff1d5';g.fillRect(x-7,y-18,14,18);g.fillStyle='#5b477c';g.fillRect(x-8,y-12,16,12);
+ g.fillStyle='white';g.font='bold 22px system-ui';g.fillText(names[level],25,38);g.font='16px system-ui';g.fillText('Wishes: '+stage+'/'+p.items.length,25,65);
+ if(finished){g.fillStyle='#100c25d9';g.fillRect(0,0,900,480);g.fillStyle='#ffe3a1';g.font='bold 42px system-ui';g.fillText('The Festival Lives Again',205,210);g.font='22px system-ui';g.fillText('You restored the wishes. Press Use power to play again.',180,255)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.repeat)return;if(e.key==='ArrowUp')jump();if(e.key===' ')act();if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>keys[e.key]=false);
+for(const [id,key] of [['left','ArrowLeft'],['right','ArrowRight']]){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[key]=true};b.onpointerup=b.onpointercancel=()=>keys[key]=false}
+document.getElementById('jump').onclick=jump;document.getElementById('act').onclick=act;document.getElementById('reset').onclick=()=>{reset();message(puzzles[level].hint)};
+message(puzzles[0].hint);
+</script></body></html>

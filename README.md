@@ -11,3 +11,4 @@ Arrow keys to move and jump, Space to interact, R to restart. Touch controls are
 4. The Wish Keeper: restore the final seals and reach the gate.
 
 All graphics are drawn procedurally; no external assets are required. Test on your target browser before submitting.
+Updated
